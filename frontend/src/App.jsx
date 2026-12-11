@@ -55,19 +55,39 @@ export default function App() {
   const [completedIds, setCompletedIds] = useState(() => {
     try { return JSON.parse(localStorage.getItem('ot_completed')) || []; } catch { return []; }
   });
-  const [userName, setUserName] = useState(() => localStorage.getItem('ot_user') || 'Иванов И.И.');
+  const [moduleErrors, setModuleErrors] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('ot_mod_errors')) || {}; } catch { return {}; }
+  });
+  const [passedControls, setPassedControls] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('ot_controls')) || []; } catch { return []; }
+  });
+  const [userName, setUserName] = useState(() => localStorage.getItem('ot_user') || '');
+  const [userGroup, setUserGroup] = useState(() => localStorage.getItem('ot_group') || '');
+  const [userOrg, setUserOrg] = useState(() => localStorage.getItem('ot_org') || 'УО «МГПК»');
+  const [showProfile, setShowProfile] = useState(() => !localStorage.getItem('ot_user'));
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     fetch('/api/modules')
       .then((res) => res.json())
       .then((data) => {
-        const enriched = data.map((m) => ({ ...m, theory: THEORY_NOTES[m.id] || [] }));
-        setModules(enriched);
+        setModules(data.map((m) => ({ ...m, theory: THEORY_NOTES[m.id] || [] })));
         setLoading(false);
       })
       .catch(() => setLoading(false));
   }, []);
+  const startThematicControl = (mod) => {
+    const shuffled = [...mod.questions].sort(() => Math.random() - 0.5);
+    setActiveModule({
+      id: mod.id + '-ctrl',
+      baseId: mod.id,
+      title: 'Тематический контроль: ' + mod.title,
+      isThematicControl: true,
+      theory: [],
+      questions: shuffled
+    });
+  };
+
   const startExam = () => {
     const allQ = modules.flatMap((m) => m.questions);
     const shuffled = [...allQ].sort(() => Math.random() - 0.5).slice(0, 15);
@@ -89,6 +109,12 @@ export default function App() {
         setExamPassed(true);
         localStorage.setItem('ot_exam', 'true');
       }
+    } else if (activeModule.isThematicControl) {
+      if (newMistakes.length === 0) {
+        const updatedCtrl = Array.from(new Set([...passedControls, activeModule.baseId]));
+        setPassedControls(updatedCtrl);
+        localStorage.setItem('ot_controls', JSON.stringify(updatedCtrl));
+      }
     } else if (activeModule.isMistakesMode) {
       setSavedMistakes(newMistakes);
       localStorage.setItem('ot_mistakes', JSON.stringify(newMistakes));
@@ -96,6 +122,9 @@ export default function App() {
       const updatedCompleted = Array.from(new Set([...completedIds, activeModule.id]));
       setCompletedIds(updatedCompleted);
       localStorage.setItem('ot_completed', JSON.stringify(updatedCompleted));
+      const updatedErrors = { ...moduleErrors, [activeModule.id]: newMistakes.length };
+      setModuleErrors(updatedErrors);
+      localStorage.setItem('ot_mod_errors', JSON.stringify(updatedErrors));
     }
 
     if (!activeModule.isMistakesMode && newMistakes.length > 0) {
@@ -113,10 +142,11 @@ export default function App() {
   const downloadCertificate = async () => {
     try {
       const modeName = examPassed ? 'Полный курс + Итоговый экзамен РБ' : 'Базовый курс по охране труда РБ';
+      const fullName = `${userName}${userGroup ? ' (' + userGroup + ')' : ''}`;
       const res = await fetch('/api/certificate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userName, xp, mode: modeName })
+        body: JSON.stringify({ userName: fullName, xp, mode: modeName })
       });
       if (!res.ok) throw new Error('Ошибка');
       const blob = await res.blob();
@@ -154,8 +184,8 @@ export default function App() {
               <p className="text-[11px] text-slate-500 font-medium">Законодательство РБ</p>
             </div>
           </div>
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1.5 bg-amber-50 text-amber-700 px-3 py-1.5 rounded-full font-bold text-sm">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="hidden sm:flex items-center gap-1.5 bg-amber-50 text-amber-700 px-3 py-1.5 rounded-full font-bold text-sm">
               <Flame className="w-4 h-4 fill-amber-500 text-amber-500" />
               <span>{streak} дн.</span>
             </div>
@@ -163,6 +193,12 @@ export default function App() {
               <Award className="w-4 h-4" />
               <span>{xp} XP</span>
             </div>
+            <button
+              onClick={() => setShowProfile(true)}
+              className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-full font-bold text-xs sm:text-sm flex items-center gap-1.5 transition-colors"
+            >
+              <span>👤 {userName ? userName.split(' ')[0] : 'Кабинет'}</span>
+            </button>
           </div>
         </div>
       </header>      <main className="max-w-2xl mx-auto w-full px-4 py-8 flex-1 space-y-6">
@@ -173,7 +209,7 @@ export default function App() {
           <div className="space-y-1">
             <h2 className="text-xl font-bold">Инструктаж без скуки!</h2>
             <p className="text-sm text-emerald-50">
-              Короткие шпаргалки, кейсы по законам РБ, экзамен на время и PDF-сертификат.
+              Короткие шпаргалки, тематический контроль, экзамен на время и PDF-сертификат.
             </p>
           </div>
         </div>
@@ -249,41 +285,64 @@ export default function App() {
             <div className="space-y-3">
               {visibleModules.map((mod, idx) => {
                 const isCompleted = completedIds.includes(mod.id);
+                const errCount = moduleErrors[mod.id] || 0;
+                const hasErrors = isCompleted && errCount > 0;
                 const isUnlocked = idx === 0 || completedIds.includes(visibleModules[idx - 1]?.id);
                 return (
                   <div
                     key={mod.id}
                     className={`p-5 rounded-2xl border-2 transition-all flex items-center justify-between gap-4 ${
-                      isCompleted ? 'bg-white border-emerald-500 shadow-sm' : isUnlocked ? 'bg-white border-slate-200 hover:border-emerald-400 shadow-sm' : 'bg-slate-100 border-slate-200 opacity-70'
+                      hasErrors ? 'bg-amber-50/40 border-amber-400 shadow-sm' : isCompleted ? 'bg-white border-emerald-500 shadow-sm' : isUnlocked ? 'bg-white border-slate-200 hover:border-emerald-400 shadow-sm' : 'bg-slate-100 border-slate-200 opacity-70'
                     }`}
                   >
                     <div className="flex items-center gap-4">
-                      <div className={`w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-lg shrink-0 ${isCompleted ? 'bg-emerald-100 text-emerald-700' : isUnlocked ? 'bg-blue-100 text-blue-700' : 'bg-slate-200 text-slate-500'}`}>
-                        {isCompleted ? <CheckCircle className="w-6 h-6" /> : isUnlocked ? idx + 1 : <Lock className="w-5 h-5" />}
+                      <div className={`w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-lg shrink-0 ${hasErrors ? 'bg-amber-100 text-amber-700' : isCompleted ? 'bg-emerald-100 text-emerald-700' : isUnlocked ? 'bg-blue-100 text-blue-700' : 'bg-slate-200 text-slate-500'}`}>
+                        {hasErrors ? <AlertTriangle className="w-6 h-6" /> : isCompleted ? <CheckCircle className="w-6 h-6" /> : isUnlocked ? idx + 1 : <Lock className="w-5 h-5" />}
                       </div>
                       <div>
-                        <h4 className="font-bold text-slate-900">{mod.title}</h4>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h4 className="font-bold text-slate-900">{mod.title}</h4>
+                          {hasErrors && (
+                            <span className="text-[11px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">
+                              Ошибок: {errCount}
+                            </span>
+                          )}
+                        </div>
                         <p className="text-xs text-slate-500 mt-0.5">{mod.description}</p>
                       </div>
                     </div>
-                    <button
-                      disabled={!isUnlocked}
-                      onClick={() => setActiveModule(mod)}
-                      className={`px-4 py-2.5 rounded-xl font-bold text-sm flex items-center gap-1.5 shrink-0 transition-colors ${
-                        isCompleted ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : isUnlocked ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                      }`}
-                    >
-                      <Play className="w-4 h-4 fill-current" />
-                      <span>{isCompleted ? 'Повторить' : 'Начать'}</span>
-                    </button>
+                    <div className="flex flex-col sm:flex-row gap-2 shrink-0">
+                      <button
+                        disabled={!isUnlocked}
+                        onClick={() => setActiveModule(mod)}
+                        className={`px-3.5 py-2 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-colors ${
+                          hasErrors ? 'bg-amber-500 text-white hover:bg-amber-600' : isCompleted ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : isUnlocked ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                        }`}
+                      >
+                        <Play className="w-3.5 h-3.5 fill-current" />
+                        <span>{hasErrors ? 'Исправить' : isCompleted ? 'Обучение' : 'Начать'}</span>
+                      </button>
+                      <button
+                        disabled={!isUnlocked}
+                        onClick={() => startThematicControl(mod)}
+                        className={`px-3.5 py-2 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 border transition-colors ${
+                          passedControls.includes(mod.id)
+                            ? 'bg-blue-50 border-blue-300 text-blue-700'
+                            : isUnlocked
+                            ? 'bg-white border-slate-300 text-slate-700 hover:border-blue-500 hover:text-blue-600'
+                            : 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
+                        }`}
+                      >
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                        <span>{passedControls.includes(mod.id) ? 'Зачёт сдан' : 'Контроль'}</span>
+                      </button>
+                    </div>
                   </div>
                 );
               })}
             </div>
           )}
-        </div>
-
-        <div className="bg-white border-2 border-slate-200 rounded-2xl p-6 space-y-4">
+        </div>        <div className="bg-white border-2 border-slate-200 rounded-2xl p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="font-bold text-lg text-slate-900">Сертификат о прохождении</h3>
@@ -304,7 +363,7 @@ export default function App() {
               className="flex-1 px-4 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-emerald-500"
             />
             <button
-              disabled={!canGetCert}
+              disabled={!canGetCert || !userName.trim()}
               onClick={downloadCertificate}
               className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2 transition-colors"
             >
@@ -318,6 +377,78 @@ export default function App() {
       <footer className="py-6 text-center text-[11px] text-slate-400">
         Разработка: Ермаченко Михаил Вадимович, группа 2ЭЛ
       </footer>
+
+      {showProfile && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
+            <div className="p-5 border-b border-slate-100 bg-emerald-600 text-white flex items-center justify-between">
+              <h3 className="font-extrabold text-lg">Личный кабинет учащегося</h3>
+              {userName && (
+                <button onClick={() => setShowProfile(false)} className="text-white/80 hover:text-white font-bold text-xl">✕</button>
+              )}
+            </div>
+            <div className="p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">ФИО учащегося *</label>
+                <input
+                  type="text"
+                  value={userName}
+                  onChange={(e) => { setUserName(e.target.value); localStorage.setItem('ot_user', e.target.value); }}
+                  placeholder="Например: Петров Алексей Сергеевич"
+                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-emerald-500"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Группа / должность</label>
+                  <input
+                    type="text"
+                    value={userGroup}
+                    onChange={(e) => { setUserGroup(e.target.value); localStorage.setItem('ot_group', e.target.value); }}
+                    placeholder="Группа 2ЭЛ"
+                    className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Учреждение</label>
+                  <input
+                    type="text"
+                    value={userOrg}
+                    onChange={(e) => { setUserOrg(e.target.value); localStorage.setItem('ot_org', e.target.value); }}
+                    placeholder="УО «МГПК»"
+                    className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+              </div>
+              <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-1 text-slate-600">
+                <p><b>Пройдено тем:</b> {completedIds.length} из {modules.length}</p>
+                <p><b>Тематических зачётов сдано:</b> {passedControls.length}</p>
+                <p><b>Итоговый экзамен:</b> {examPassed ? 'Сдан ✓' : 'Не сдан'}</p>
+              </div>
+              <div className="flex justify-between items-center pt-2 gap-2">
+                <button
+                  onClick={() => {
+                    if (window.confirm('Сбросить прогресс для нового учащегося?')) {
+                      localStorage.clear();
+                      window.location.reload();
+                    }
+                  }}
+                  className="text-xs text-rose-600 hover:underline font-semibold"
+                >
+                  Сменить учащегося
+                </button>
+                <button
+                  disabled={!userName.trim()}
+                  onClick={() => setShowProfile(false)}
+                  className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white font-bold rounded-xl text-sm"
+                >
+                  Сохранить и продолжить
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {activeModule && (
         <QuizEngine
