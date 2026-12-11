@@ -77,7 +77,7 @@ export default function App() {
       .catch(() => setLoading(false));
   }, []);
   const startThematicControl = (mod) => {
-    const shuffled = [...mod.questions].sort(() => Math.random() - 0.5);
+    const controlPool = mod.questions.slice(5); const shuffled = (controlPool.length > 0 ? controlPool : mod.questions).sort(() => Math.random() - 0.5);
     setActiveModule({
       id: mod.id + '-ctrl',
       baseId: mod.id,
@@ -314,7 +314,7 @@ export default function App() {
                     <div className="flex flex-col sm:flex-row gap-2 shrink-0">
                       <button
                         disabled={!isUnlocked}
-                        onClick={() => setActiveModule(mod)}
+                        onClick={() => setActiveModule({ ...mod, questions: mod.questions.slice(0, 5) })}
                         className={`px-3.5 py-2 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-colors ${
                           hasErrors ? 'bg-amber-500 text-white hover:bg-amber-600' : isCompleted ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : isUnlocked ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-slate-200 text-slate-400 cursor-not-allowed'
                         }`}
