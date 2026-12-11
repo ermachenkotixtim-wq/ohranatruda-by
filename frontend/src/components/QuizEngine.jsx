@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { CheckCircle2, XCircle, ArrowRight, BookOpen } from 'lucide-react';
 
 export default function QuizEngine({ moduleData, onComplete, onClose }) {

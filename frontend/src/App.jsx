@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { HardHat, Flame, Award, CheckCircle, Lock, Play, Download, ShieldCheck } from 'lucide-react';
 import QuizEngine from './components/QuizEngine';
 
