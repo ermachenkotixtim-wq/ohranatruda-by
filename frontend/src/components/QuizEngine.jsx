@@ -1,8 +1,12 @@
-import React, { useState } from 'react';
-import { CheckCircle2, XCircle, ArrowRight, BookOpen, RotateCcw, Award } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { CheckCircle2, XCircle, ArrowRight, BookOpen, RotateCcw, Award, Clock, FileText, Play } from 'lucide-react';
 
 export default function QuizEngine({ moduleData, onComplete, onClose }) {
   const questions = moduleData.questions || [];
+  const isExam = Boolean(moduleData.isExam);
+  const hasTheory = Boolean(moduleData.theory && moduleData.theory.length > 0 && !isExam);
+
+  const [showTheory, setShowTheory] = useState(hasTheory);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [selectedOption, setSelectedOption] = useState(null);
   const [selectedMulti, setSelectedMulti] = useState([]);
@@ -14,6 +18,17 @@ export default function QuizEngine({ moduleData, onComplete, onClose }) {
   const [score, setScore] = useState(0);
   const [history, setHistory] = useState([]);
   const [showReview, setShowReview] = useState(false);
+  const [secondsLeft, setSecondsLeft] = useState(isExam ? 600 : null);
+
+  useEffect(() => {
+    if (!isExam || showReview || showTheory) return;
+    if (secondsLeft <= 0) {
+      setShowReview(true);
+      return;
+    }
+    const timer = setInterval(() => setSecondsLeft((s) => s - 1), 1000);
+    return () => clearInterval(timer);
+  }, [isExam, secondsLeft, showReview, showTheory]);
 
   const currentQ = questions[currentIdx];
 
@@ -81,27 +96,74 @@ export default function QuizEngine({ moduleData, onComplete, onClose }) {
   };
 
   if (!currentQ && !showReview) return null;
+
+  if (showTheory) {
+    return (
+      <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+          <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-emerald-50">
+            <div className="flex items-center gap-2.5">
+              <FileText className="w-6 h-6 text-emerald-700" />
+              <h3 className="text-lg font-extrabold text-slate-900">Шпаргалка перед тестом</h3>
+            </div>
+            <button onClick={onClose} className="text-slate-400 hover:text-slate-600 font-bold text-xl px-2">✕</button>
+          </div>
+          <div className="p-6 overflow-y-auto flex-1 space-y-4">
+            <h4 className="font-bold text-base text-slate-800">{moduleData.title}</h4>
+            <p className="text-xs text-slate-500">Изучите ключевые нормы законодательства РБ перед прохождением вопросов:</p>
+            <ul className="space-y-3">
+              {moduleData.theory.map((point, i) => (
+                <li key={i} className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700 flex gap-3">
+                  <span className="font-bold text-emerald-600">{i + 1}.</span>
+                  <span>{point}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="p-4 border-t border-slate-100 bg-slate-50 flex justify-end">
+            <button
+              onClick={() => setShowTheory(false)}
+              className="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl flex items-center gap-2"
+            >
+              <Play className="w-4 h-4 fill-current" />
+              <span>Перейти к вопросам</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
   if (showReview) {
     const mistakes = history.filter((item) => !item.isCorrect);
+    const examPassed = isExam ? mistakes.length <= 2 && history.length === questions.length : true;
+    const mistakeQuestions = mistakes.map((m) => m.question);
+
     return (
       <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
           <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
             <div className="flex items-center gap-2.5">
               <Award className="w-6 h-6 text-emerald-600" />
-              <h3 className="text-lg font-extrabold text-slate-900">Итоги темы и разбор ошибок</h3>
+              <h3 className="text-lg font-extrabold text-slate-900">
+                {isExam ? (examPassed ? 'Экзамен сдан!' : 'Экзамен не сдан') : 'Итоги и разбор ошибок'}
+              </h3>
             </div>
             <span className="px-3 py-1 bg-emerald-100 text-emerald-800 font-bold text-sm rounded-full">
               +{score} XP
             </span>
-          </div>
-
-          <div className="p-6 overflow-y-auto flex-1 space-y-5">
+          </div>          <div className="p-6 overflow-y-auto flex-1 space-y-5">
+            {isExam && (
+              <div className={`p-4 rounded-xl text-sm font-medium ${examPassed ? 'bg-emerald-50 text-emerald-900' : 'bg-rose-50 text-rose-900'}`}>
+                {examPassed
+                  ? `Поздравляем! Ошибок: ${mistakes.length} (допускается не более 2). Итоговый сертификат открыт!`
+                  : `Ошибок: ${mistakes.length} (максимум 2) или истекло время. Повторите темы и сдайте экзамен снова.`}
+              </div>
+            )}
             {mistakes.length === 0 ? (
               <div className="text-center py-8 space-y-2">
                 <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto" />
                 <p className="text-lg font-bold text-slate-800">Безупречно! Ни одной ошибки!</p>
-                <p className="text-sm text-slate-500">Вы ответили правильно на все вопросы этой темы.</p>
+                <p className="text-sm text-slate-500">Вы ответили правильно на все вопросы.</p>
               </div>
             ) : (
               <div className="space-y-4">
@@ -109,51 +171,21 @@ export default function QuizEngine({ moduleData, onComplete, onClose }) {
                   Допущено ошибок: {mistakes.length} из {questions.length}. Разберите их ниже:
                 </p>
                 {mistakes.map((item, idx) => (
-                  <div key={idx} className="p-4 rounded-2xl border-2 border-rose-200 bg-rose-50/30 space-y-2.5">
-                    {item.question.lawRef && (
-                      <span className="inline-block text-xs font-medium bg-blue-50 text-blue-700 px-2.5 py-0.5 rounded-full">
-                        {item.question.lawRef}
-                      </span>
-                    )}
+                  <div key={idx} className="p-4 rounded-2xl border-2 border-rose-200 bg-rose-50/30 space-y-2">
                     <p className="font-bold text-slate-900 text-sm">{item.question.question}</p>
-                    <div className="text-xs space-y-1.5">
-                      <p className="text-rose-700 bg-rose-100/70 p-2 rounded-lg">
-                        <span className="font-bold">Ваш ответ:</span> {item.userAnswerText}
-                      </p>
-                      <p className="text-emerald-800 bg-emerald-100/70 p-2 rounded-lg">
-                        <span className="font-bold">Правильно:</span> {item.correctAnswerText}
-                      </p>
-                    </div>
-                    <p className="text-xs text-slate-600 pt-1">{item.question.explanation}</p>
+                    <p className="text-xs text-rose-700 bg-rose-100/70 p-2 rounded-lg"><b>Ваш ответ:</b> {item.userAnswerText}</p>
+                    <p className="text-xs text-emerald-800 bg-emerald-100/70 p-2 rounded-lg"><b>Правильно:</b> {item.correctAnswerText}</p>
+                    <p className="text-xs text-slate-600">{item.question.explanation}</p>
                   </div>
                 ))}
               </div>
             )}
-          </div>
-
-          <div className="p-4 border-t border-slate-100 bg-slate-50 flex justify-between gap-3">
-            <button
-              onClick={() => {
-                setCurrentIdx(0);
-                setScore(0);
-                setHistory([]);
-                setShowReview(false);
-                setSelectedOption(null);
-                setSelectedMulti([]);
-                setIsChecked(false);
-                if (questions[0]?.type === 'order') {
-                  setOrderList([...questions[0].items].sort(() => Math.random() - 0.5));
-                }
-              }}
-              className="px-4 py-2.5 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold rounded-xl text-sm flex items-center gap-1.5"
-            >
+          </div>          <div className="p-4 border-t border-slate-100 bg-slate-50 flex justify-between gap-3">
+            <button onClick={() => { setCurrentIdx(0); setScore(0); setHistory([]); setShowReview(false); setSelectedOption(null); setSelectedMulti([]); setIsChecked(false); if (isExam) setSecondsLeft(600); }} className="px-4 py-2.5 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold rounded-xl text-sm flex items-center gap-1.5">
               <RotateCcw className="w-4 h-4" />
               <span>Пройти заново</span>
             </button>
-            <button
-              onClick={() => onComplete(score)}
-              className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm"
-            >
+            <button onClick={() => onComplete(score, mistakeQuestions, examPassed)} className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm">
               Завершить и забрать XP
             </button>
           </div>
@@ -161,10 +193,11 @@ export default function QuizEngine({ moduleData, onComplete, onClose }) {
       </div>
     );
   }
+
   const progressPercent = ((currentIdx + (isChecked ? 1 : 0)) / questions.length) * 100;
-  const canCheck =
-    (currentQ.type === 'single' || currentQ.type === 'case') ? selectedOption !== null :
-    currentQ.type === 'multiple' ? selectedMulti.length > 0 : true;
+  const canCheck = (currentQ.type === 'single' || currentQ.type === 'case') ? selectedOption !== null : currentQ.type === 'multiple' ? selectedMulti.length > 0 : true;
+  const mins = secondsLeft !== null ? String(Math.floor(secondsLeft / 60)).padStart(2, '0') : '';
+  const secs = secondsLeft !== null ? String(secondsLeft % 60).padStart(2, '0') : '';
 
   return (
     <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
@@ -174,30 +207,26 @@ export default function QuizEngine({ moduleData, onComplete, onClose }) {
           <div className="flex-1 bg-slate-100 h-3 rounded-full overflow-hidden">
             <div className="bg-emerald-500 h-full transition-all duration-300" style={{ width: `${progressPercent}%` }} />
           </div>
+          {isExam && <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">{mins}:{secs}</span>}
           <span className="text-sm font-semibold text-slate-500">{currentIdx + 1} / {questions.length}</span>
-        </div>
-
-        <div className="p-6 overflow-y-auto flex-1 space-y-5">
+        </div>        <div className="p-6 overflow-y-auto flex-1 space-y-5">
           {currentQ.lawRef && (
             <div className="inline-flex items-center gap-1.5 text-xs font-medium bg-blue-50 text-blue-700 px-3 py-1 rounded-full">
               <BookOpen className="w-3.5 h-3.5" />
               {currentQ.lawRef}
             </div>
           )}
-
           <h3 className="text-xl font-bold text-slate-800 leading-snug">{currentQ.question}</h3>
 
           {(currentQ.type === 'single' || currentQ.type === 'case') && (
             <div className="space-y-3">
               {currentQ.options.map((opt, idx) => {
                 const isSelected = selectedOption === idx;
-                let style = 'border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/40';
+                let style = 'border-slate-200 hover:border-emerald-400';
                 if (isChecked) {
                   if (idx === currentQ.correctIndex) style = 'border-emerald-500 bg-emerald-50 text-emerald-900';
                   else if (isSelected) style = 'border-rose-500 bg-rose-50 text-rose-900';
-                } else if (isSelected) {
-                  style = 'border-emerald-500 bg-emerald-50/70 ring-2 ring-emerald-500/20';
-                }
+                } else if (isSelected) style = 'border-emerald-500 bg-emerald-50/70';
                 return (
                   <button key={idx} disabled={isChecked} onClick={() => setSelectedOption(idx)} className={`w-full text-left p-4 rounded-xl border-2 transition-all font-medium ${style}`}>
                     {opt}
@@ -216,22 +245,16 @@ export default function QuizEngine({ moduleData, onComplete, onClose }) {
                 if (isChecked) {
                   if (currentQ.correctIndices.includes(idx)) style = 'border-emerald-500 bg-emerald-50';
                   else if (isSelected) style = 'border-rose-500 bg-rose-50';
-                } else if (isSelected) {
-                  style = 'border-emerald-500 bg-emerald-50/70';
-                }
+                } else if (isSelected) style = 'border-emerald-500 bg-emerald-50/70';
                 return (
                   <button key={idx} disabled={isChecked} onClick={() => toggleMulti(idx)} className={`w-full text-left p-4 rounded-xl border-2 transition-all font-medium flex items-center gap-3 ${style}`}>
-                    <span className={`w-5 h-5 rounded flex items-center justify-center border ${isSelected ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300'}`}>
-                      {isSelected && '✓'}
-                    </span>
+                    <span className={`w-5 h-5 rounded flex items-center justify-center border ${isSelected ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300'}`}>{isSelected && '✓'}</span>
                     <span>{opt}</span>
                   </button>
                 );
               })}
             </div>
-          )}
-
-          {currentQ.type === 'order' && (
+          )}          {currentQ.type === 'order' && (
             <div className="space-y-2.5">
               <p className="text-xs text-slate-500 font-medium">Расставьте шаги в правильном порядке:</p>
               {orderList.map((item, idx) => (
