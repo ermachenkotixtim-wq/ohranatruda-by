@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CheckCircle2, XCircle, ArrowRight, BookOpen } from 'lucide-react';
+import { CheckCircle2, XCircle, ArrowRight, BookOpen, RotateCcw, Award } from 'lucide-react';
 
 export default function QuizEngine({ moduleData, onComplete, onClose }) {
   const questions = moduleData.questions || [];
@@ -12,6 +12,8 @@ export default function QuizEngine({ moduleData, onComplete, onClose }) {
   const [isChecked, setIsChecked] = useState(false);
   const [isCorrect, setIsCorrect] = useState(false);
   const [score, setScore] = useState(0);
+  const [history, setHistory] = useState([]);
+  const [showReview, setShowReview] = useState(false);
 
   const currentQ = questions[currentIdx];
 
@@ -27,7 +29,7 @@ export default function QuizEngine({ moduleData, onComplete, onClose }) {
       }
       setCurrentIdx(nextIdx);
     } else {
-      onComplete(score);
+      setShowReview(true);
     }
   };
 
@@ -49,26 +51,121 @@ export default function QuizEngine({ moduleData, onComplete, onClose }) {
 
   const checkAnswer = () => {
     let correct = false;
+    let userAnswerText = '';
+    let correctAnswerText = '';
+
     if (currentQ.type === 'single' || currentQ.type === 'case') {
       correct = selectedOption === currentQ.correctIndex;
+      userAnswerText = currentQ.options[selectedOption] || 'Не выбрано';
+      correctAnswerText = currentQ.options[currentQ.correctIndex];
     } else if (currentQ.type === 'multiple') {
       const sortedSel = [...selectedMulti].sort().join(',');
       const sortedCorr = [...currentQ.correctIndices].sort().join(',');
       correct = sortedSel === sortedCorr;
+      userAnswerText = selectedMulti.map((i) => currentQ.options[i]).join('; ') || 'Не выбрано';
+      correctAnswerText = currentQ.correctIndices.map((i) => currentQ.options[i]).join('; ');
     } else if (currentQ.type === 'order') {
       correct = orderList.join('|') === currentQ.items.join('|');
+      userAnswerText = orderList.join(' → ');
+      correctAnswerText = currentQ.items.join(' → ');
     }
+
     setIsCorrect(correct);
     setIsChecked(true);
     if (correct) setScore((s) => s + 10);
+
+    setHistory((prev) => [
+      ...prev,
+      { question: currentQ, isCorrect: correct, userAnswerText, correctAnswerText }
+    ]);
   };
 
-  if (!currentQ) return null;
+  if (!currentQ && !showReview) return null;
+  if (showReview) {
+    const mistakes = history.filter((item) => !item.isCorrect);
+    return (
+      <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+          <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+            <div className="flex items-center gap-2.5">
+              <Award className="w-6 h-6 text-emerald-600" />
+              <h3 className="text-lg font-extrabold text-slate-900">Итоги темы и разбор ошибок</h3>
+            </div>
+            <span className="px-3 py-1 bg-emerald-100 text-emerald-800 font-bold text-sm rounded-full">
+              +{score} XP
+            </span>
+          </div>
 
+          <div className="p-6 overflow-y-auto flex-1 space-y-5">
+            {mistakes.length === 0 ? (
+              <div className="text-center py-8 space-y-2">
+                <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto" />
+                <p className="text-lg font-bold text-slate-800">Безупречно! Ни одной ошибки!</p>
+                <p className="text-sm text-slate-500">Вы ответили правильно на все вопросы этой темы.</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <p className="text-sm font-semibold text-rose-700 bg-rose-50 px-4 py-2.5 rounded-xl">
+                  Допущено ошибок: {mistakes.length} из {questions.length}. Разберите их ниже:
+                </p>
+                {mistakes.map((item, idx) => (
+                  <div key={idx} className="p-4 rounded-2xl border-2 border-rose-200 bg-rose-50/30 space-y-2.5">
+                    {item.question.lawRef && (
+                      <span className="inline-block text-xs font-medium bg-blue-50 text-blue-700 px-2.5 py-0.5 rounded-full">
+                        {item.question.lawRef}
+                      </span>
+                    )}
+                    <p className="font-bold text-slate-900 text-sm">{item.question.question}</p>
+                    <div className="text-xs space-y-1.5">
+                      <p className="text-rose-700 bg-rose-100/70 p-2 rounded-lg">
+                        <span className="font-bold">Ваш ответ:</span> {item.userAnswerText}
+                      </p>
+                      <p className="text-emerald-800 bg-emerald-100/70 p-2 rounded-lg">
+                        <span className="font-bold">Правильно:</span> {item.correctAnswerText}
+                      </p>
+                    </div>
+                    <p className="text-xs text-slate-600 pt-1">{item.question.explanation}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="p-4 border-t border-slate-100 bg-slate-50 flex justify-between gap-3">
+            <button
+              onClick={() => {
+                setCurrentIdx(0);
+                setScore(0);
+                setHistory([]);
+                setShowReview(false);
+                setSelectedOption(null);
+                setSelectedMulti([]);
+                setIsChecked(false);
+                if (questions[0]?.type === 'order') {
+                  setOrderList([...questions[0].items].sort(() => Math.random() - 0.5));
+                }
+              }}
+              className="px-4 py-2.5 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold rounded-xl text-sm flex items-center gap-1.5"
+            >
+              <RotateCcw className="w-4 h-4" />
+              <span>Пройти заново</span>
+            </button>
+            <button
+              onClick={() => onComplete(score)}
+              className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm"
+            >
+              Завершить и забрать XP
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
   const progressPercent = ((currentIdx + (isChecked ? 1 : 0)) / questions.length) * 100;
   const canCheck =
     (currentQ.type === 'single' || currentQ.type === 'case') ? selectedOption !== null :
     currentQ.type === 'multiple' ? selectedMulti.length > 0 : true;
+
   return (
     <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <div className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
@@ -170,7 +267,7 @@ export default function QuizEngine({ moduleData, onComplete, onClose }) {
             </button>
           ) : (
             <button onClick={() => handleNextQuestion(currentIdx + 1)} className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl flex items-center gap-2 transition-colors">
-              <span>{currentIdx + 1 < questions.length ? 'Далее' : 'Завершить тему'}</span>
+              <span>{currentIdx + 1 < questions.length ? 'Далее' : 'Итоги и разбор ошибок'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           )}
