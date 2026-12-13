@@ -191,8 +191,9 @@ export default function App() {
               <Award className="w-4 h-4" />
               <span>{xp} XP</span>
             </div>
-            <button onClick={() => setShowTheory(true)} className="bg-emerald-700 hover:bg-emerald-800 text-white p-5 rounded-2xl text-left transition-all flex items-center gap-4 shadow-sm"><div className="p-3 bg-white/15 rounded-xl text-xl">📖</div><div><div className="font-extrabold text-base">Учебник (Теория)</div><div className="text-xs text-emerald-100 mt-0.5">4 раздела • 20 тем программы РБ</div></div></button>
-<button
+            
+<button onClick={() => setShowTheory(true)} className="w-full bg-emerald-700 hover:bg-emerald-800 text-white p-4 sm:p-5 rounded-2xl text-left transition-all flex items-center gap-3.5 shadow-sm"><div className="p-2.5 bg-white/15 rounded-xl text-xl shrink-0">📖</div><div className="min-w-0"><div className="font-extrabold text-sm sm:text-base">Учебник (Теория)</div><div className="text-xs text-emerald-100 mt-0.5 truncate">4 раздела • Подробные конспекты РБ</div></div></button>
+        <button
               onClick={() => setShowProfile(true)}
               className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-full font-bold text-xs sm:text-sm flex items-center gap-1.5 transition-colors"
             >
@@ -218,7 +219,7 @@ export default function App() {
             <Briefcase className="w-4 h-4 text-emerald-600" />
                   <span>Специальность (УО «МГТК»):</span>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap flex-wrap gap-2">
             {[{ id: 'all', label: 'Все темы (8)' }, { id: 'electro', label: 'Электроснабжение' }, { id: 'auto', label: 'Автоэлектроника' }, { id: 'food', label: 'Общепит и пищевое пр-во' }, { id: 'trade', label: 'Торговля и маркетинг' }].map((r) => (
               <button
                 key={r.id}
@@ -249,8 +250,9 @@ export default function App() {
             </div>
           </button>
 
-          <button onClick={() => setShowTheory(true)} className="bg-emerald-700 hover:bg-emerald-800 text-white p-5 rounded-2xl text-left transition-all flex items-center gap-4 shadow-sm"><div className="p-3 bg-white/15 rounded-xl text-xl">📖</div><div><div className="font-extrabold text-base">Учебник (Теория)</div><div className="text-xs text-emerald-100 mt-0.5">4 раздела • 20 тем программы РБ</div></div></button>
-<button
+          
+<button onClick={() => setShowTheory(true)} className="w-full bg-emerald-700 hover:bg-emerald-800 text-white p-4 sm:p-5 rounded-2xl text-left transition-all flex items-center gap-3.5 shadow-sm"><div className="p-2.5 bg-white/15 rounded-xl text-xl shrink-0">📖</div><div className="min-w-0"><div className="font-extrabold text-sm sm:text-base">Учебник (Теория)</div><div className="text-xs text-emerald-100 mt-0.5 truncate">4 раздела • Подробные конспекты РБ</div></div></button>
+        <button
             disabled={savedMistakes.length === 0}
             onClick={startMistakesReview}
             className={`p-4 rounded-2xl border-2 flex items-center gap-3 text-left transition-colors ${
@@ -296,7 +298,7 @@ export default function App() {
                         {hasErrors ? <AlertTriangle className="w-6 h-6" /> : isCompleted ? <CheckCircle className="w-6 h-6" /> : isUnlocked ? idx + 1 : <Lock className="w-5 h-5" />}
                       </div>
                       <div>
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex flex-wrap flex-wrap gap-2">
                           <h4 className="font-bold text-slate-900">{mod.title}</h4>
                           {hasErrors && (
                             <span className="text-[11px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">
@@ -358,8 +360,9 @@ export default function App() {
               placeholder="Введите ФИО для сертификата"
               className="flex-1 px-4 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-emerald-500"
             />
-            <button onClick={() => setShowTheory(true)} className="bg-emerald-700 hover:bg-emerald-800 text-white p-5 rounded-2xl text-left transition-all flex items-center gap-4 shadow-sm"><div className="p-3 bg-white/15 rounded-xl text-xl">📖</div><div><div className="font-extrabold text-base">Учебник (Теория)</div><div className="text-xs text-emerald-100 mt-0.5">4 раздела • 20 тем программы РБ</div></div></button>
-<button
+            
+<button onClick={() => setShowTheory(true)} className="w-full bg-emerald-700 hover:bg-emerald-800 text-white p-4 sm:p-5 rounded-2xl text-left transition-all flex items-center gap-3.5 shadow-sm"><div className="p-2.5 bg-white/15 rounded-xl text-xl shrink-0">📖</div><div className="min-w-0"><div className="font-extrabold text-sm sm:text-base">Учебник (Теория)</div><div className="text-xs text-emerald-100 mt-0.5 truncate">4 раздела • Подробные конспекты РБ</div></div></button>
+        <button
               disabled={!canGetCert || !userName.trim()}
               onClick={downloadCertificate}
               className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2 transition-colors"
@@ -422,7 +425,7 @@ export default function App() {
                 <p><b>Тематических зачётов сдано:</b> {passedControls.length}</p>
                 <p><b>Итоговый экзамен:</b> {examPassed ? 'Сдан ✓' : 'Не сдан'}</p>
               </div>
-              <div className="flex justify-between items-center pt-2 gap-2">
+              <div className="flex flex-wrap justify-between items-center pt-2 gap-2">
                 <button
                   onClick={() => {
                     if (window.confirm('Сбросить прогресс для нового учащегося?')) {
