@@ -7,7 +7,7 @@ export default function RoomModal({ onClose, roomState, setRoomState, onStartAss
   const [name, setName] = useState(roomState?.student?.name || localStorage.getItem('ot_user_name') || '');
   const [group, setGroup] = useState('2ЭЛ');
   const [pin, setPin] = useState('');
-  const [adminRoom, setAdminRoom] = useState(null);
+  const [adminRoom, setAdminRoom] = useState(() => { try { return JSON.parse(localStorage.getItem('ot_admin')); } catch { return null; } });
   const [modules, setModules] = useState([]);
   const [selMod, setSelMod] = useState('mod-3');
   const [selMode, setSelMode] = useState('control');
@@ -18,6 +18,11 @@ export default function RoomModal({ onClose, roomState, setRoomState, onStartAss
     if (roomState?.code && roomState?.student?.name) refreshStudent(roomState.code, roomState.student.name);
   }, []);
 
+    useEffect(() => {
+    if (!adminRoom?.code || !adminRoom?.pin) return;
+    const t = setInterval(() => { openAdmin(adminRoom.code, adminRoom.pin); }, 4000);
+    return () => clearInterval(t);
+  }, [adminRoom?.code]);
   const refreshStudent = async (c, n) => {
     const r = await fetch('/api/rooms/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: c, studentName: n }) });
     if (r.ok) { const d = await r.json(); localStorage.setItem('ot_room', JSON.stringify(d)); setRoomState(d); }
@@ -42,19 +47,19 @@ export default function RoomModal({ onClose, roomState, setRoomState, onStartAss
     const r = await fetch('/api/rooms/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: c, pin: p }) });
     const d = await r.json();
     if (!r.ok) return setErr(d.error);
-    setAdminRoom(d);
+    setAdminRoom(d); localStorage.setItem('ot_admin', JSON.stringify(d));
   };
 
   const assignTest = async () => {
     const modObj = modules.find(m => m.id === selMod);
     const title = selMod === 'exam' ? 'Итоговый экзамен (15 вопросов)' : `${modObj?.title || selMod} (${selMode === 'learn' ? 'Обучение' : 'Контроль'})`;
     const r = await fetch('/api/rooms/assign', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: adminRoom.code, pin: adminRoom.pin, moduleId: selMod, mode: selMode, title }) });
-    if (r.ok) setAdminRoom(await r.json());
+    if (r.ok) const upd = await r.json(); setAdminRoom(upd); localStorage.setItem('ot_admin', JSON.stringify(upd));
   };
 
   const resetAttempt = async (studentName, testKey) => {
     const r = await fetch('/api/rooms/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: adminRoom.code, pin: adminRoom.pin, studentName, testKey }) });
-    if (r.ok) setAdminRoom(await r.json());
+    if (r.ok) const upd = await r.json(); setAdminRoom(upd); localStorage.setItem('ot_admin', JSON.stringify(upd));
   };
   return (
     <div className="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-6">
