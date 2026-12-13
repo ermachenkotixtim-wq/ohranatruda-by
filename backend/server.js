@@ -14,6 +14,7 @@ app.get('/api/modules', (req, res) => {
   res.json(JSON.parse(fs.readFileSync(filePath, 'utf-8')));
 });
 
+app.get('/api/theory', (req, res) => { const d = path.join(__dirname, 'data', 'theory'); res.json(fs.existsSync(d) ? fs.readdirSync(d).filter(f => f.endsWith('.json')).sort().map(f => JSON.parse(fs.readFileSync(path.join(d, f), 'utf-8'))) : []); });
 app.post('/api/progress', (req, res) => res.json({ status: 'ok' }));
 
 app.post('/api/certificate', (req, res) => {

@@ -1,3 +1,4 @@
+import TheoryModal from './components/TheoryModal';
 import React, { useState, useEffect } from 'react';
 import { HardHat, Flame, Award, CheckCircle, Lock, Play, Download, ShieldCheck, GraduationCap, AlertTriangle, Briefcase } from 'lucide-react';
 import QuizEngine from './components/QuizEngine';
@@ -48,6 +49,7 @@ export default function App() {
   const [xp, setXp] = useState(() => Number(localStorage.getItem('ot_xp')) || 0);
   const [streak] = useState(() => Number(localStorage.getItem('ot_streak')) || 1);
   const [role, setRole] = useState(() => localStorage.getItem('ot_role') || 'all');
+  const [showTheory, setShowTheory] = useState(false);
   const [examPassed, setExamPassed] = useState(() => localStorage.getItem('ot_exam') === 'true');
   const [savedMistakes, setSavedMistakes] = useState(() => {
     try { return JSON.parse(localStorage.getItem('ot_mistakes')) || []; } catch { return []; }
@@ -162,8 +164,8 @@ export default function App() {
   };
 
   const visibleModules = modules.filter((m) => {
-    if (role === 'office') return ['mod-1', 'mod-2', 'mod-4', 'mod-5', 'mod-6', 'mod-8'].includes(m.id);
-    if (role === 'factory') return ['mod-1', 'mod-2', 'mod-3', 'mod-4', 'mod-5', 'mod-7', 'mod-8'].includes(m.id);
+    if (role === 'food') return ['mod-1','mod-2','mod-4','mod-5','mod-6','mod-7','mod-8'].includes(m.id); if (role === 'trade') return ['mod-1', 'mod-2', 'mod-4', 'mod-5', 'mod-6', 'mod-8'].includes(m.id);
+    if (role === 'electro') return ['mod-1', 'mod-2', 'mod-3', 'mod-4', 'mod-5', 'mod-7', 'mod-8'].includes(m.id);
     return true;
   });
 
@@ -217,13 +219,13 @@ export default function App() {
         <div className="bg-white p-4 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-sm font-bold text-slate-700">
             <Briefcase className="w-4 h-4 text-emerald-600" />
-            <span>Направление:</span>
+            <button onClick={() => setShowTheory(true)} className='px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 text-xs font-bold mr-2'>📘 Теория</button><span>Специальность МГТК:</span>
           </div>
           <div className="flex gap-2">
             {[
               { id: 'all', label: 'Все темы (8)' },
-              { id: 'office', label: 'Офис / ПЭВМ' },
-              { id: 'factory', label: 'Производство' }
+              { id: 'electro', label: 'Энергетика и автоматика' }, { id: 'food', label: 'Пищевое пр-во' },
+              { id: 'trade', label: 'Торговля и ПО' }
             ].map((r) => (
               <button
                 key={r.id}
@@ -457,6 +459,8 @@ export default function App() {
           onClose={() => setActiveModule(null)}
         />
       )}
-    </div>
+    
+{showTheory && <TheoryModal onClose={() => setShowTheory(false)} />}
+</div>
   );
 }
