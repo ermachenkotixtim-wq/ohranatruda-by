@@ -15,6 +15,70 @@ app.get('/api/modules', (req, res) => {
 });
 
 app.get('/api/theory', (req, res) => { const d = path.join(__dirname, 'data', 'theory'); res.json(fs.existsSync(d) ? fs.readdirSync(d).filter(f => f.endsWith('.json')).sort().map(f => JSON.parse(fs.readFileSync(path.join(d, f), 'utf-8'))) : []); });
+const roomsFile = path.join(__dirname, 'data', 'rooms.json');
+const loadRooms = () => fs.existsSync(roomsFile) ? JSON.parse(fs.readFileSync(roomsFile, 'utf-8')) : {};
+const saveRooms = (d) => fs.writeFileSync(roomsFile, JSON.stringify(d, null, 2), 'utf-8');
+
+app.post('/api/rooms/create', (req, res) => {
+  const { groupName = '2ЭЛ', pin = '1234' } = req.body;
+  const rooms = loadRooms();
+  const code = String(Math.floor(1000 + Math.random() * 9000));
+  rooms[code] = { code, groupName, pin, maxStudents: 30, assignedTest: null, students: {} };
+  saveRooms(rooms);
+  res.json(rooms[code]);
+});
+
+app.post('/api/rooms/assign', (req, res) => {
+  const { code, pin, moduleId, mode, title } = req.body;
+  const rooms = loadRooms();
+  const room = rooms[String(code).trim()];
+  if (!room || room.pin !== String(pin).trim()) return res.status(403).json({ error: 'Ошибка доступа' });
+  room.assignedTest = moduleId ? { moduleId, mode, title } : null;
+  saveRooms(rooms);
+  res.json(room);
+});
+
+app.post('/api/rooms/join', (req, res) => {
+  const { code, studentName } = req.body;
+  const rooms = loadRooms();
+  const room = rooms[String(code).trim()];
+  if (!room) return res.status(404).json({ error: 'Комната не найдена' });
+  const name = String(studentName || '').trim();
+  if (!name) return res.status(400).json({ error: 'Введите ФИО' });
+  if (!room.students[name]) {
+    if (Object.keys(room.students).length >= 30) return res.status(403).json({ error: 'В комнате уже 30 человек' });
+    room.students[name] = { name, attempts: {} };
+    saveRooms(rooms);
+  }
+  res.json({ code: room.code, groupName: room.groupName, assignedTest: room.assignedTest, student: room.students[name] });
+});
+
+app.post('/api/rooms/submit', (req, res) => {
+  const { code, studentName, testKey, title, modeLabel, lockable, grade, score, total } = req.body;
+  const rooms = loadRooms();
+  const room = rooms[String(code)];
+  if (!room || !room.students[studentName]) return res.status(404).json({ error: 'Нет доступа' });
+  if (lockable && room.students[studentName].attempts[testKey]) return res.status(403).json({ error: 'Тест уже сдан' });
+  room.students[studentName].attempts[testKey] = { title, modeLabel, lockable, grade, score, total, time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) };
+  saveRooms(rooms);
+  res.json({ student: room.students[studentName], assignedTest: room.assignedTest });
+});
+app.post('/api/rooms/admin', (req, res) => {
+  const { code, pin } = req.body;
+  const room = loadRooms()[String(code).trim()];
+  if (!room || room.pin !== String(pin).trim()) return res.status(403).json({ error: 'Неверный код или PIN' });
+  res.json(room);
+});
+
+app.post('/api/rooms/reset', (req, res) => {
+  const { code, pin, studentName, testKey } = req.body;
+  const rooms = loadRooms();
+  const room = rooms[String(code)];
+  if (!room || room.pin !== String(pin)) return res.status(403).json({ error: 'Ошибка доступа' });
+  if (room.students[studentName]) delete room.students[studentName].attempts[testKey];
+  saveRooms(rooms);
+  res.json(room);
+});
 app.post('/api/progress', (req, res) => res.json({ status: 'ok' }));
 
 app.post('/api/certificate', (req, res) => {

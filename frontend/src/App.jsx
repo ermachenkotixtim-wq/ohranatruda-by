@@ -1,3 +1,4 @@
+import RoomModal from './components/RoomModal';
 import TheoryModal from './components/TheoryModal';
 import React, { useState, useEffect } from 'react';
 import { User,  HardHat, Flame, Award, CheckCircle, Lock, Play, Download, ShieldCheck, GraduationCap, AlertTriangle, Briefcase  } from 'lucide-react';
@@ -50,6 +51,7 @@ export default function App() {
   const [streak] = useState(() => Number(localStorage.getItem('ot_streak')) || 1);
   const [role, setRole] = useState(() => localStorage.getItem('ot_role') || 'all');
   const [showTheory, setShowTheory] = useState(false);
+  const [showRoom, setShowRoom] = useState(false); const [roomState, setRoomState] = useState(() => { try { return JSON.parse(localStorage.getItem('ot_room')); } catch { return null; } });
   const [examPassed, setExamPassed] = useState(() => localStorage.getItem('ot_exam') === 'true');
   const [savedMistakes, setSavedMistakes] = useState(() => {
     try { return JSON.parse(localStorage.getItem('ot_mistakes')) || []; } catch { return []; }
@@ -163,6 +165,25 @@ export default function App() {
     }
   };
 
+    const handleStartAssigned = (task) => {
+    if (!task) return;
+    if (task.moduleId === 'exam') {
+      const btn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('Итоговый экзамен'));
+      if (btn) btn.click();
+      return;
+    }
+    const mod = modules.find(m => m.id === task.moduleId);
+    if (mod) {
+      setRole('all');
+      setTimeout(() => {
+        const cards = Array.from(document.querySelectorAll('div')).filter(d => d.textContent.includes(mod.title));
+        const targetCard = cards[cards.length - 1]?.closest('.bg-white');
+        const btnLabel = task.mode === 'learn' ? 'Обучение' : 'Контроль';
+        const btn = targetCard ? Array.from(targetCard.querySelectorAll('button')).find(b => b.textContent.includes(btnLabel) || b.textContent.includes('Начать')) : null;
+        if (btn) btn.click();
+      }, 100);
+    }
+  };
   const visibleModules = modules.filter((m) => { if (role === 'electro') return ['mod-1','mod-2','mod-3','mod-4','mod-5','mod-7','mod-8'].includes(m.id); if (role === 'auto') return ['mod-1','mod-2','mod-3','mod-4','mod-7','mod-8'].includes(m.id); if (role === 'food') return ['mod-1','mod-2','mod-4','mod-5','mod-6','mod-7','mod-8'].includes(m.id); if (role === 'trade') return ['mod-1','mod-2','mod-4','mod-5','mod-6','mod-8'].includes(m.id); return true; });
 
   const canGetCert = (visibleModules.length > 0 && visibleModules.every((m) => completedIds.includes(m.id))) || examPassed;
@@ -241,6 +262,7 @@ export default function App() {
 
           
 
+        <button onClick={() => setShowRoom(true)} className="w-full bg-slate-900 hover:bg-slate-800 text-white p-4 sm:p-5 rounded-2xl text-left transition-all flex items-center justify-between gap-3 shadow-sm"><div className="flex items-center gap-3.5"><div className="p-2.5 bg-white/15 rounded-xl text-xl shrink-0">🏫</div><div><div className="font-extrabold text-sm sm:text-base">{roomState ? `Класс #${roomState.code} (${roomState.groupName})` : "Учебный класс (Комната)"}</div><div className="text-xs text-slate-300 mt-0.5">{roomState ? `Участник: ${roomState.student.name} • 1 попытка` : "Вход для группы (30 чел.) и журнал преподавателя"}</div></div></div></button>
         <button onClick={() => setShowTheory(true)} className="w-full bg-emerald-700 hover:bg-emerald-800 text-white p-4 sm:p-5 rounded-2xl text-left transition-all flex items-center gap-3.5 shadow-sm"><div className="p-2.5 bg-white/15 rounded-xl text-xl shrink-0">📖</div><div className="min-w-0"><div className="font-extrabold text-sm sm:text-base">Учебник (Теория)</div><div className="text-xs text-emerald-100 mt-0.5">4 раздела • Подробные конспекты РБ</div></div></button>
         <button
             disabled={savedMistakes.length === 0}
@@ -352,6 +374,7 @@ export default function App() {
             />
             
 
+        <button onClick={() => setShowRoom(true)} className="w-full bg-slate-900 hover:bg-slate-800 text-white p-4 sm:p-5 rounded-2xl text-left transition-all flex items-center justify-between gap-3 shadow-sm"><div className="flex items-center gap-3.5"><div className="p-2.5 bg-white/15 rounded-xl text-xl shrink-0">🏫</div><div><div className="font-extrabold text-sm sm:text-base">{roomState ? `Класс #${roomState.code} (${roomState.groupName})` : "Учебный класс (Комната)"}</div><div className="text-xs text-slate-300 mt-0.5">{roomState ? `Участник: ${roomState.student.name} • 1 попытка` : "Вход для группы (30 чел.) и журнал преподавателя"}</div></div></div></button>
         <button onClick={() => setShowTheory(true)} className="w-full bg-emerald-700 hover:bg-emerald-800 text-white p-4 sm:p-5 rounded-2xl text-left transition-all flex items-center gap-3.5 shadow-sm"><div className="p-2.5 bg-white/15 rounded-xl text-xl shrink-0">📖</div><div className="min-w-0"><div className="font-extrabold text-sm sm:text-base">Учебник (Теория)</div><div className="text-xs text-emerald-100 mt-0.5">4 раздела • Подробные конспекты РБ</div></div></button>
         <button
               disabled={!canGetCert || !userName.trim()}
@@ -449,7 +472,8 @@ export default function App() {
         />
       )}
     
-{showTheory && <TheoryModal onClose={() => setShowTheory(false)} />}
+{showRoom && <RoomModal onClose={() => setShowRoom(false)} roomState={roomState} setRoomState={setRoomState} onStartAssigned={handleStartAssigned} />}
+      {showTheory && <TheoryModal onClose={() => setShowTheory(false)} />}
 </div>
   );
 }
