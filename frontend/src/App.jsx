@@ -170,37 +170,25 @@ export default function App() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col">
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
-        <div className="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 bg-emerald-600 rounded-xl flex items-center justify-center text-white shadow-sm">
-              <HardHat className="w-6 h-6" />
+        <div className="max-w-4xl mx-auto px-3 sm:px-4 h-14 sm:h-16 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
-            <div>
-              <h1 className="font-extrabold text-lg leading-none text-slate-900">
+            <div className="min-w-0">
+              <div className="font-extrabold text-sm sm:text-lg text-slate-900 leading-tight truncate">
                 ОхранаТруд<span className="text-emerald-600">.by</span>
-              </h1>
-              <p className="text-[11px] text-slate-500 font-medium">Законодательство РБ</p>
+              </div>
+              <div className="text-[10px] sm:text-xs text-slate-500 truncate">Законодательство РБ</div>
             </div>
           </div>
-          <div className="flex items-center gap-2 sm:gap-3">
-            <div className="hidden sm:flex items-center gap-1.5 bg-amber-50 text-amber-700 px-3 py-1.5 rounded-full font-bold text-sm">
-              <Flame className="w-4 h-4 fill-amber-500 text-amber-500" />
-              <span>{streak} дн.</span>
-            </div>
-            <div className="flex items-center gap-1.5 bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-full font-bold text-sm">
-              <Award className="w-4 h-4" />
-              <span>{xp} XP</span>
-            </div>
-            
-
-        <button onClick={() => setShowTheory(true)} className="w-full bg-emerald-700 hover:bg-emerald-800 text-white p-4 sm:p-5 rounded-2xl text-left transition-all flex items-center gap-3.5 shadow-sm"><div className="p-2.5 bg-white/15 rounded-xl text-xl shrink-0">📖</div><div className="min-w-0"><div className="font-extrabold text-sm sm:text-base">Учебник (Теория)</div><div className="text-xs text-emerald-100 mt-0.5">4 раздела • Подробные конспекты РБ</div></div></button>
-        <button
-              onClick={() => setShowProfile(true)}
-              className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-full font-bold text-xs sm:text-sm flex items-center gap-1.5 transition-colors"
-            >
-              <span>👤 {userName ? userName.split(' ')[0] : 'Кабинет'}</span>
-            </button>
-          </div>
+          <button
+            onClick={() => setShowProfile(true)}
+            className="flex items-center gap-2 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm shrink-0 transition-colors"
+          >
+            <User className="w-4 h-4 text-emerald-600" />
+            <span>Профиль</span>
+          </button>
         </div>
       </header>      <main className="max-w-2xl mx-auto w-full px-4 py-8 flex-1 space-y-6">
         <div className="bg-gradient-to-r from-emerald-600 to-teal-600 rounded-2xl p-6 text-white shadow-lg flex items-center gap-5">
