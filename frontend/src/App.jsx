@@ -192,7 +192,8 @@ export default function App() {
               <span>{xp} XP</span>
             </div>
             
-<button onClick={() => setShowTheory(true)} className="w-full bg-emerald-700 hover:bg-emerald-800 text-white p-4 sm:p-5 rounded-2xl text-left transition-all flex items-center gap-3.5 shadow-sm"><div className="p-2.5 bg-white/15 rounded-xl text-xl shrink-0">📖</div><div className="min-w-0"><div className="font-extrabold text-sm sm:text-base">Учебник (Теория)</div><div className="text-xs text-emerald-100 mt-0.5 truncate">4 раздела • Подробные конспекты РБ</div></div></button>
+
+        <button onClick={() => setShowTheory(true)} className="w-full bg-emerald-700 hover:bg-emerald-800 text-white p-4 sm:p-5 rounded-2xl text-left transition-all flex items-center gap-3.5 shadow-sm"><div className="p-2.5 bg-white/15 rounded-xl text-xl shrink-0">📖</div><div className="min-w-0"><div className="font-extrabold text-sm sm:text-base">Учебник (Теория)</div><div className="text-xs text-emerald-100 mt-0.5">4 раздела • Подробные конспекты РБ</div></div></button>
         <button
               onClick={() => setShowProfile(true)}
               className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-full font-bold text-xs sm:text-sm flex items-center gap-1.5 transition-colors"
@@ -251,7 +252,8 @@ export default function App() {
           </button>
 
           
-<button onClick={() => setShowTheory(true)} className="w-full bg-emerald-700 hover:bg-emerald-800 text-white p-4 sm:p-5 rounded-2xl text-left transition-all flex items-center gap-3.5 shadow-sm"><div className="p-2.5 bg-white/15 rounded-xl text-xl shrink-0">📖</div><div className="min-w-0"><div className="font-extrabold text-sm sm:text-base">Учебник (Теория)</div><div className="text-xs text-emerald-100 mt-0.5 truncate">4 раздела • Подробные конспекты РБ</div></div></button>
+
+        <button onClick={() => setShowTheory(true)} className="w-full bg-emerald-700 hover:bg-emerald-800 text-white p-4 sm:p-5 rounded-2xl text-left transition-all flex items-center gap-3.5 shadow-sm"><div className="p-2.5 bg-white/15 rounded-xl text-xl shrink-0">📖</div><div className="min-w-0"><div className="font-extrabold text-sm sm:text-base">Учебник (Теория)</div><div className="text-xs text-emerald-100 mt-0.5">4 раздела • Подробные конспекты РБ</div></div></button>
         <button
             disabled={savedMistakes.length === 0}
             onClick={startMistakesReview}
@@ -361,7 +363,8 @@ export default function App() {
               className="flex-1 px-4 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-emerald-500"
             />
             
-<button onClick={() => setShowTheory(true)} className="w-full bg-emerald-700 hover:bg-emerald-800 text-white p-4 sm:p-5 rounded-2xl text-left transition-all flex items-center gap-3.5 shadow-sm"><div className="p-2.5 bg-white/15 rounded-xl text-xl shrink-0">📖</div><div className="min-w-0"><div className="font-extrabold text-sm sm:text-base">Учебник (Теория)</div><div className="text-xs text-emerald-100 mt-0.5 truncate">4 раздела • Подробные конспекты РБ</div></div></button>
+
+        <button onClick={() => setShowTheory(true)} className="w-full bg-emerald-700 hover:bg-emerald-800 text-white p-4 sm:p-5 rounded-2xl text-left transition-all flex items-center gap-3.5 shadow-sm"><div className="p-2.5 bg-white/15 rounded-xl text-xl shrink-0">📖</div><div className="min-w-0"><div className="font-extrabold text-sm sm:text-base">Учебник (Теория)</div><div className="text-xs text-emerald-100 mt-0.5">4 раздела • Подробные конспекты РБ</div></div></button>
         <button
               disabled={!canGetCert || !userName.trim()}
               onClick={downloadCertificate}
