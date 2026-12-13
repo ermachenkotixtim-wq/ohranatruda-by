@@ -1,6 +1,6 @@
 import TheoryModal from './components/TheoryModal';
 import React, { useState, useEffect } from 'react';
-import { HardHat, Flame, Award, CheckCircle, Lock, Play, Download, ShieldCheck, GraduationCap, AlertTriangle, Briefcase } from 'lucide-react';
+import { User,  HardHat, Flame, Award, CheckCircle, Lock, Play, Download, ShieldCheck, GraduationCap, AlertTriangle, Briefcase  } from 'lucide-react';
 import QuizEngine from './components/QuizEngine';
 
 const THEORY_NOTES = {
