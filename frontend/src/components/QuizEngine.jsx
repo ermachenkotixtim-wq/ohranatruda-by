@@ -30,6 +30,55 @@ export default function QuizEngine({ moduleData, onComplete, onClose }) {
     return () => clearInterval(timer);
   }, [isExam, secondsLeft, showReview, showTheory]);
 
+    const _room = (() => { try { return JSON.parse(localStorage.getItem('ot_room')); } catch { return null; } })();
+  const _isCtrl = !hasTheory;
+  const _mLbl = isExam ? 'Экзамен' : (hasTheory ? 'Обучение' : 'Контроль');
+  const _tKey = `${moduleData?.id || 'exam'}_${_isCtrl ? 'control' : 'learn'}`;
+  const _locked = _room && _isCtrl && _room?.student?.attempts?.[_tKey]?.lockable;
+
+  const _leavesRef = React.useRef(0);
+  const _startedRef = React.useRef(false);
+  const _sentRef = React.useRef(false);
+
+  useEffect(() => {
+    if (!_room?.code || !_isCtrl || _locked || _startedRef.current) return;
+    _startedRef.current = true;
+    fetch('/api/rooms/start', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: _room.code, studentName: _room.student.name, testKey: _tKey, title: moduleData?.title || 'Итоговый экзамен', modeLabel: _mLbl })
+    }).then(r => r.json()).then(d => {
+      if (d.student) { localStorage.setItem('ot_room', JSON.stringify({ ..._room, student: d.student })); window.dispatchEvent(new Event('ot_room_sync')); }
+    }).catch(() => {});
+    const onVis = () => { if (document.hidden) _leavesRef.current += 1; };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
+
+  useEffect(() => {
+    if (!showReview || _sentRef.current || !_room?.code || !_room?.student?.name) return;
+    _sentRef.current = true;
+    const tot = questions.length || 1;
+    const pct = (score / tot) * 100;
+    const gr = pct >= 95 ? 10 : pct >= 85 ? 9 : pct >= 75 ? 8 : pct >= 65 ? 7 : pct >= 55 ? 6 : pct >= 45 ? 5 : pct >= 35 ? 4 : pct >= 25 ? 3 : pct >= 15 ? 2 : 1;
+    const mistakes = (history || []).filter(h => !h.isCorrect).map(h => h.question || h.q || 'Ошибка в вопросе');
+    fetch('/api/rooms/submit', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: _room.code, studentName: _room.student.name, testKey: _tKey, title: moduleData?.title || 'Итоговый экзамен', modeLabel: _mLbl, lockable: _isCtrl, grade: gr, score, total: tot, mistakes, tabLeaves: _leavesRef.current })
+    }).then(r => r.json()).then(d => {
+      if (d.student) { localStorage.setItem('ot_room', JSON.stringify({ ..._room, assignedTest: d.assignedTest, student: d.student })); window.dispatchEvent(new Event('ot_room_sync')); }
+    }).catch(() => {});
+  }, [showReview]);
+
+  if (_locked && !showReview) {
+    return (
+      <div className="max-w-lg mx-auto my-8 p-6 bg-white rounded-3xl border-2 border-amber-300 text-center space-y-4 shadow-lg">
+        <div className="text-4xl">🔒</div>
+        <h3 className="text-xl font-extrabold text-slate-900">Повторная сдача закрыта</h3>
+        <p className="text-sm text-slate-600">Вы уже сдали этот тест в комнате <b>#{_room.code}</b>. Отметка в журнале: <b className="text-emerald-700 text-base">{_locked.grade} / 10</b>.</p>
+        <button onClick={onClose} className="w-full py-3 rounded-xl bg-slate-900 text-white font-bold text-sm">Вернуться назад</button>
+      </div>
+    );
+  }
   const currentQ = questions[currentIdx];
 
   const handleNextQuestion = (nextIdx) => {
@@ -274,7 +323,7 @@ export default function QuizEngine({ moduleData, onComplete, onClose }) {
             <div className={`p-4 rounded-xl flex gap-3 ${isCorrect ? 'bg-emerald-50 text-emerald-900' : 'bg-rose-50 text-rose-900'}`}>
               {isCorrect ? <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0 mt-0.5" /> : <XCircle className="w-6 h-6 text-rose-600 shrink-0 mt-0.5" />}
               <div className="text-sm space-y-1">
-                <p className="font-bold">{isCorrect ? 'Верно! +10 XP' : 'Ошибка!'}</p>
+                <p className="font-bold">{isCorrect ? 'Верно!' : 'Ошибка!'}</p>
                 <p>{currentQ.explanation}</p>
               </div>
             </div>
