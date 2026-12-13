@@ -165,7 +165,13 @@ export default function App() {
     }
   };
 
-    const handleStartAssigned = (task) => {
+      React.useEffect(() => {
+    const sync = () => { try { const s = JSON.parse(localStorage.getItem('ot_room')); if (s) setRoomState(s); } catch {} };
+    window.addEventListener('ot_room_sync', sync);
+    window.addEventListener('focus', sync);
+    return () => { window.removeEventListener('ot_room_sync', sync); window.removeEventListener('focus', sync); };
+  }, []);
+  const handleStartAssigned = (task) => {
     if (!task) return;
     if (task.moduleId === 'exam') {
       const btn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('Итоговый экзамен'));

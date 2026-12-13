@@ -53,13 +53,24 @@ app.post('/api/rooms/join', (req, res) => {
   res.json({ code: room.code, groupName: room.groupName, assignedTest: room.assignedTest, student: room.students[name] });
 });
 
-app.post('/api/rooms/submit', (req, res) => {
-  const { code, studentName, testKey, title, modeLabel, lockable, grade, score, total, mistakes = [] } = req.body;
+app.post('/api/rooms/start', (req, res) => {
+  const { code, studentName, testKey, title, modeLabel } = req.body;
   const rooms = loadRooms();
   const room = rooms[String(code)];
   if (!room || !room.students[studentName]) return res.status(404).json({ error: 'Нет доступа' });
-  if (lockable && room.students[studentName].attempts[testKey]) return res.status(403).json({ error: 'Тест уже сдан' });
-  room.students[studentName].attempts[testKey] = { title, modeLabel, lockable, grade, score, total, mistakes, time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) };
+  const prev = room.students[studentName].attempts[testKey];
+  if (prev && prev.lockable) return res.status(403).json({ error: 'Попытка уже использована', attempt: prev });
+  room.students[studentName].attempts[testKey] = { title, modeLabel, lockable: true, grade: 2, score: 0, total: 5, mistakes: ['Тест прерван / перезагружена страница'], tabLeaves: 0, time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) };
+  saveRooms(rooms);
+  res.json({ student: room.students[studentName] });
+});
+app.post('/api/rooms/submit', (req, res) => {
+  const { code, studentName, testKey, title, modeLabel, lockable, grade, score, total, mistakes = [], tabLeaves = 0 } = req.body;
+  const rooms = loadRooms();
+  const room = rooms[String(code)];
+  if (!room || !room.students[studentName]) return res.status(404).json({ error: 'Нет доступа' });
+  
+  room.students[studentName].attempts[testKey] = { title, modeLabel, lockable, grade, score, total, mistakes, tabLeaves, time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) };
   saveRooms(rooms);
   res.json({ student: room.students[studentName], assignedTest: room.assignedTest });
 });
