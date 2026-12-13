@@ -133,7 +133,7 @@ export default function RoomModal({ onClose, roomState, setRoomState, onStartAss
                 <div key={st.name} className="p-3.5 rounded-2xl bg-slate-50 border space-y-2">
                   <div className="font-extrabold text-sm text-slate-800">{st.name}</div>
                   {Object.keys(st.attempts).length === 0 ? <div className="text-xs text-slate-400">Ещё не прошёл ни одного теста</div> : Object.entries(st.attempts).map(([k, a]) => (
-                    <div key={k} className="flex items-center justify-between gap-2 text-xs bg-white p-2 rounded-xl border">
+                    <div key={k} className="text-xs bg-white p-2.5 rounded-xl border space-y-1.5"><div className="flex items-center justify-between gap-2">
                       <div><span className="font-bold">{a.title}</span> <span className="text-slate-500">[{a.modeLabel || 'Контроль'} • {a.score}/{a.total} • {a.time}]</span></div>
                       <div className="flex items-center gap-2 shrink-0"><span className="px-2 py-0.5 rounded bg-emerald-100 font-black text-emerald-800">{a.grade}/10</span>{a.lockable && <button onClick={() => resetAttempt(st.name, k)} className="text-[11px] text-rose-600 underline">Сброс</button>}</div>
                     </div>

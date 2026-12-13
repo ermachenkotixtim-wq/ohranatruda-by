@@ -54,12 +54,12 @@ app.post('/api/rooms/join', (req, res) => {
 });
 
 app.post('/api/rooms/submit', (req, res) => {
-  const { code, studentName, testKey, title, modeLabel, lockable, grade, score, total } = req.body;
+  const { code, studentName, testKey, title, modeLabel, lockable, grade, score, total, mistakes = [] } = req.body;
   const rooms = loadRooms();
   const room = rooms[String(code)];
   if (!room || !room.students[studentName]) return res.status(404).json({ error: 'Нет доступа' });
   if (lockable && room.students[studentName].attempts[testKey]) return res.status(403).json({ error: 'Тест уже сдан' });
-  room.students[studentName].attempts[testKey] = { title, modeLabel, lockable, grade, score, total, time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) };
+  room.students[studentName].attempts[testKey] = { title, modeLabel, lockable, grade, score, total, mistakes, time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) };
   saveRooms(rooms);
   res.json({ student: room.students[studentName], assignedTest: room.assignedTest });
 });
@@ -109,7 +109,7 @@ app.post('/api/certificate', (req, res) => {
   doc.moveDown(1);
   doc.fontSize(14).fillColor('#334155').text(`успешно освоил(а) программу: «${mode}»`, { align: 'center' });
   doc.moveDown(0.4);
-  doc.fontSize(13).fillColor('#059669').text(`Результат: ${xp} XP`, { align: 'center' });
+  doc.fontSize(13).fillColor('#059669').text(`Итоговая отметка: ${grade} из 10 баллов`, { align: 'center' });
   doc.moveDown(2);
   doc.fontSize(11).fillColor('#64748b').text(`Регистрационный № ${certId}   |   Дата выдачи: ${new Date().toLocaleDateString('ru-RU')}`, { align: 'center' });
 

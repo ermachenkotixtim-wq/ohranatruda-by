@@ -148,9 +148,7 @@ export default function QuizEngine({ moduleData, onComplete, onClose }) {
                 {isExam ? (examPassed ? 'Экзамен сдан!' : 'Экзамен не сдан') : 'Итоги и разбор ошибок'}
               </h3>
             </div>
-            <span className="px-3 py-1 bg-emerald-100 text-emerald-800 font-bold text-sm rounded-full">
-              +{score} XP
-            </span>
+            
           </div>          <div className="p-6 overflow-y-auto flex-1 space-y-5">
             {isExam && (
               <div className={`p-4 rounded-xl text-sm font-medium ${examPassed ? 'bg-emerald-50 text-emerald-900' : 'bg-rose-50 text-rose-900'}`}>
