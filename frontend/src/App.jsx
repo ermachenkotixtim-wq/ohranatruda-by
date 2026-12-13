@@ -219,7 +219,17 @@ export default function App() {
         <div className="bg-white p-4 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-sm font-bold text-slate-700">
             <Briefcase className="w-4 h-4 text-emerald-600" />
-            <button onClick={() => setShowTheory(true)} className='px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 text-xs font-bold mr-2'>📘 Теория</button><span>Специальность МГТК:</span>
+                  <button onClick={() => setShowTheory(true)} className="w-full text-left bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white p-5 rounded-2xl shadow-sm transition-all flex items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <div className="p-3 bg-white/20 rounded-xl text-2xl">📘</div>
+          <div>
+            <div className="font-extrabold text-base sm:text-lg">Учебник по охране труда (Теория РБ)</div>
+            <div className="text-xs sm:text-sm text-amber-50">4 раздела программы • Подробные конспекты, нормативы и правила перед тестом</div>
+          </div>
+        </div>
+        <div className="px-4 py-2 bg-white text-amber-700 rounded-xl text-xs font-extrabold shrink-0">Открыть курс →</div>
+      </button>
+      <div className='hidden'></div><span>Специальность МГТК:</span>
           </div>
           <div className="flex gap-2">
             {[
