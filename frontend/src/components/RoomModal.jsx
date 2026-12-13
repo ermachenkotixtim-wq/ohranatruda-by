@@ -20,7 +20,7 @@ export default function RoomModal({ onClose, roomState, setRoomState, onStartAss
 
     useEffect(() => {
     if (!adminRoom?.code || !adminRoom?.pin) return;
-    const t = setInterval(() => { openAdmin(adminRoom.code, adminRoom.pin); }, 4000);
+    const t = setInterval(() => { openAdmin(adminRoom.code, adminRoom.pin); }, 5000);
     return () => clearInterval(t);
   }, [adminRoom?.code]);
   const refreshStudent = async (c, n) => {
@@ -44,7 +44,7 @@ export default function RoomModal({ onClose, roomState, setRoomState, onStartAss
 
   const openAdmin = async (c = code, p = pin) => {
     setErr('');
-    const r = await fetch('/api/rooms/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: c, pin: p }) });
+    const r = await fetch('/api/rooms/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: c, pin: p, groupName: adminRoom?.groupName }) });
     const d = await r.json();
     if (!r.ok) return setErr(d.error);
     setAdminRoom(d); localStorage.setItem('ot_admin', JSON.stringify(d));
@@ -111,7 +111,7 @@ export default function RoomModal({ onClose, roomState, setRoomState, onStartAss
             <div className="space-y-4">
               <div className="p-4 rounded-2xl bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2">
                 <div><div className="text-xs text-slate-400">Группа: {adminRoom.groupName} • Участников: {Object.keys(adminRoom.students).length} / 30</div><div className="text-lg font-black text-emerald-400">Код: {adminRoom.code} <span className="text-xs text-slate-300 font-normal">(PIN: {adminRoom.pin})</span></div></div>
-                <button onClick={() => openAdmin(adminRoom.code, adminRoom.pin)} className="px-3 py-1.5 rounded-xl bg-white/15 text-xs font-bold flex items-center gap-1"><RotateCcw className="w-3.5 h-3.5" />Обновить</button>
+                <div className="flex gap-1.5"><button onClick={() => openAdmin(adminRoom.code, adminRoom.pin)} className="px-3 py-1.5 rounded-xl bg-white/15 text-xs font-bold flex items-center gap-1"><RotateCcw className="w-3.5 h-3.5" />Обновить</button><button onClick={() => { localStorage.removeItem("ot_admin"); setAdminRoom(null); setErr(""); }} className="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 text-xs font-bold">Выйти</button></div>
               </div>
               <div className="p-4 rounded-2xl bg-blue-50 border border-blue-200 space-y-2.5">
                 <div className="text-xs font-extrabold text-blue-900 flex items-center gap-1.5"><Send className="w-3.5 h-3.5" />Назначить тест всей группе:</div>

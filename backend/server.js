@@ -75,8 +75,14 @@ app.post('/api/rooms/submit', (req, res) => {
   res.json({ student: room.students[studentName], assignedTest: room.assignedTest });
 });
 app.post('/api/rooms/admin', (req, res) => {
-  const { code, pin } = req.body;
-  const room = loadRooms()[String(code).trim()];
+  const { code, pin, groupName } = req.body;
+  const rooms = loadRooms();
+  const c = String(code || '').trim();
+  if (!rooms[c] && c && pin && groupName) {
+    rooms[c] = { code: c, groupName, pin: String(pin).trim(), maxStudents: 30, assignedTest: null, students: {} };
+    saveRooms(rooms);
+  }
+  const room = rooms[c];
   if (!room || room.pin !== String(pin).trim()) return res.status(403).json({ error: 'Неверный код или PIN' });
   res.json(room);
 });
